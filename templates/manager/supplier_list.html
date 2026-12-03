@@ -21,6 +21,7 @@
                     <th>Phone</th>
                     <th>Email</th>
                     <th>Address</th>
+                    <th class="text-end">Actions></th>
                 </tr>
             </thead>
             <tbody>
@@ -31,6 +32,11 @@
                     <td>{{ sup.phone }}</td>
                     <td>{{ sup.email|default:"—" }}</td>
                     <td class="text-muted">{{ sup.address|default:"—" }}</td>
+                    <td class="text-end">
+                        <a href="{% url 'supplier_edit' sup.pk %}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                    </td>
                 </tr>
                 {% empty %}
                 <tr>

@@ -9,7 +9,28 @@
     <a href="{% url 'sale_create' %}" class="btn btn-primary btn-sm">
         <i class="bi bi-plus-lg me-1"></i> Record Sale
     </a>
+    <a href="{% url 'export_sales_csv' %}"
+        class="btn btn-outline-success btn-sm">
+        Export CSV
+    </a>
 </div>
+
+<form method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-auto">
+        <label class="form-label small text-muted mb-1">From</label>
+        <input type="date" name="start_date" value="{{ start_date }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-auto">
+        <label class="form-label small text-muted mb-1">To</label>
+        <input type="date" name="end_date" value="{{ end_date }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-sm btn-outline-primary">Filter</button>
+        {% if start_date or end_date %}
+            <a href="{% url 'sale_list' %}" class="btn btn-sm btn-outline-secondary">Clear</a>
+        {% endif %}
+    </div>
+</form>
 
 <div class="card shadow-sm border-0">
     <div class="table-responsive">
@@ -24,6 +45,8 @@
                     <th>Total Amount</th>
                     <th>Sold By</th>
                     <th>Date</th>
+                    <th class="text-end">Receipt</th>
+                    <th class="text-end">Action</th>
                 </tr>
             </thead>
             <tbody>
@@ -37,6 +60,18 @@
                     <td class="fw-semibold">₹{{ sale.total_amount }}</td>
                     <td>{{ sale.sold_by.username|default:"—" }}</td>
                     <td class="text-muted small">{{ sale.created_at|date:"d M Y, H:i" }}</td>
+                    <td class="text-end">
+                        <a href="{% url 'sale_receipt' sale.pk %}" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-printer"></i> Receipt
+                        </a>
+                    </td>
+                    <td class="text-end">
+                        <form method="post" action="{% url 'sale_cancel' sale.pk %}" class="d-inline"
+                            onsubmit="return confirm('Cancel Sale #{{ sale.id }} and restore stock?');">
+                            {% csrf_token %}
+                         <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                        </form>
+                    </td>
                 </tr>
                 {% empty %}
                 <tr>

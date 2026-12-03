@@ -5,6 +5,8 @@ from django.contrib.auth import authenticate, login, logout
 from django.views.decorators.http import require_POST
 from django.db.models import Count, F, Sum
 from django.db.models.functions import TruncMonth
+from datetime import timedelta
+from django.utils import timezone
 
 from storvanta_app.models import Product, Purchase, Sale, Category
 
@@ -34,6 +36,20 @@ def logout_view(request):
 
 @login_required(login_url="login")
 def dashboard(request):
+    # 0. Timeframe Filter (30d, 6m, or all)
+    range_key = request.GET.get("range", "all")
+    sales_qs = Sale.objects.all()
+    purchases_qs = Purchase.objects.all()
+
+    if range_key == "30d":
+        since = timezone.now() - timedelta(days=30)
+        sales_qs = sales_qs.filter(created_at__gte=since)
+        purchases_qs = purchases_qs.filter(created_at__gte=since)
+    elif range_key == "6m":
+        since = timezone.now() - timedelta(days=180)
+        sales_qs = sales_qs.filter(created_at__gte=since)
+        purchases_qs = purchases_qs.filter(created_at__gte=since)
+
     # 1. KPI Summary Metrics
     total_products = Product.objects.count()
     low_stock_products = (
@@ -63,7 +79,7 @@ def dashboard(request):
     purchases_by_month = {row["month"]: float(row["total"]) for row in monthly_purchases_qs if row["month"]}
     all_months = sorted(set(sales_by_month.keys()) | set(purchases_by_month.keys()))
 
-    month_labels = [m.strftime("%b %Y") for m in all_months]
+    month_labels = [m.strftime("%b %Y") if hasattr(m, "strftime") else str(m) for m in all_months]
     sales_series = [sales_by_month.get(m, 0) for m in all_months]
     purchases_series = [purchases_by_month.get(m, 0) for m in all_months]
 
@@ -72,7 +88,24 @@ def dashboard(request):
     category_labels = [c.name for c in category_qs]
     category_counts = [c.product_count for c in category_qs]
 
+    # 4. Top 5 Selling Products (by quantity sold)
+    top_products_qs = (
+        Sale.objects.values("product__name")
+        .annotate(total_qty=Sum("quantity"))
+        .order_by("-total_qty")[:5]
+    )
+    top_product_labels = [row["product__name"] for row in top_products_qs]
+    top_product_qtys = [row["total_qty"] for row in top_products_qs]
+
+    # 5. Stock Health Breakdown
+    in_stock_count = Product.objects.filter(stock_quantity__gt=F("reorder_level")).count()
+    low_only_count = Product.objects.filter(stock_quantity__gt=0, stock_quantity__lte=F("reorder_level")).count()
+    out_of_stock_count = Product.objects.filter(stock_quantity=0).count()
+    stock_health_counts = [in_stock_count, low_only_count, out_of_stock_count]
+
+
     context = {
+        "range_key": range_key,
         "total_products": total_products,
         "low_stock_count": low_stock_count,
         "low_stock_products": low_stock_products,
@@ -83,6 +116,12 @@ def dashboard(request):
         "purchases_series": purchases_series,
         "category_labels": category_labels,
         "category_counts": category_counts,
+        "top_product_labels": top_product_labels,
+        "top_product_qtys": top_product_qtys,
+        "stock_health_counts": stock_health_counts,
     }
+
     return render(request, "dashboard.html", context)
+
+
 

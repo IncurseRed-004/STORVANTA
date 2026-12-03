@@ -13,7 +13,7 @@ class Login(AbstractUser):
 
     @property
     def role_name(self):
-        if self.is_staff or self.is_manager:
+        if self.is_superuser or (self.is_staff and not self.is_manager and not self.is_sales_staff):
             return 'Admin'
         if self.is_manager:
             return 'Inventory Manager'
@@ -22,7 +22,7 @@ class Login(AbstractUser):
         return "User"
 
     def __str__(self):
-        return f"{self.username} ({self.role_name}"
+        return f"{self.username} ({self.role_name})"
 
 class Category(models.Model):
     name = models.CharField(max_length=100, unique=True)
@@ -69,7 +69,7 @@ class Product(models.Model):
         return self.stock_quantity <= self.reorder_level
 
     def __str__(self):
-        return f"{self.name} ({self.sku}"
+        return f"{self.name} ({self.sku})"
 
 class Purchase(models.Model):
     product =models.ForeignKey(Product, on_delete=PROTECT, related_name='purchases')
@@ -104,9 +104,9 @@ class Sale(models.Model):
     class Meta:
         ordering =["-created_at"]
 
-    def save(self, *args, **kwrgs):
-        self.total_amount =Decimal(self.quantity) * self.unit_price
-        super().save(*args,**kwrgs)
+    def save(self, *args, **kwargs):
+        self.total_amount = Decimal(self.quantity) * self.unit_price
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"Sale #{self.id} - {self.product.name} (-{self.quantity})"

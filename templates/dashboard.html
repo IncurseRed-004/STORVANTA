@@ -4,6 +4,20 @@
 {% block page_title %}Analytics Dashboard{% endblock %}
 
 {% block content %}
+<!-- Timeframe Filter -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <span class="text-muted small">Showing transaction data for:
+        <strong>
+            {% if range_key == "30d" %}Last 30 Days{% elif range_key == "6m" %}Last 6 Months{% else %}All Time{% endif %}
+        </strong>
+    </span>
+    <div class="btn-group btn-group-sm" role="group">
+        <a href="?range=30d" class="btn {% if range_key == '30d' %}btn-primary{% else %}btn-outline-primary{% endif %}">Last 30 Days</a>
+        <a href="?range=6m" class="btn {% if range_key == '6m' %}btn-primary{% else %}btn-outline-primary{% endif %}">Last 6 Months</a>
+        <a href="?range=all" class="btn {% if range_key == 'all' %}btn-primary{% else %}btn-outline-primary{% endif %}">All Time</a>
+    </div>
+</div>
+
 <!-- KPI Cards -->
 <div class="row g-3 mb-4">
     <div class="col-sm-6 col-xl-3">
@@ -42,7 +56,7 @@
     </div>
 </div>
 
-<!-- Charts Row -->
+<!-- Charts Row 1 -->
 <div class="row g-3 mb-4">
     <div class="col-lg-8">
         <div class="card shadow-sm border-0 h-100">
@@ -62,6 +76,26 @@
     </div>
 </div>
 
+<!-- Charts Row 2 -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-body">
+                <h6 class="card-title mb-3">Top 5 Selling Products (Units Sold)</h6>
+                <canvas id="topProductsChart" height="140"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-body">
+                <h6 class="card-title mb-3">Stock Health</h6>
+                <canvas id="stockHealthChart" height="220"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Low-Stock Alerts Table -->
 <div class="card shadow-sm border-0">
     <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
@@ -70,6 +104,14 @@
         </h6>
         <a href="{% url 'product_list' %}" class="btn btn-sm btn-outline-secondary">View All Products</a>
     </div>
+    <div class="d-flex gap-2">
+    {% if user.is_staff or user.is_superuser or user.is_manager %}
+        <a href="{% url 'export_low_stock_csv' %}" class="btn btn-sm btn-outline-success">
+            <i class="bi bi-download me-1"></i> Export CSV
+        </a>
+    {% endif %}
+    <a href="{% url 'product_list' %}" class="btn btn-sm btn-outline-secondary">View All Products</a>
+</div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
@@ -98,7 +140,7 @@
                     <td>{{ product.reorder_level }}</td>
                     {% if user.is_staff or user.is_superuser or user.is_manager %}
                     <td class="text-end">
-                        <a href="{% url 'purchase_create' %}" class="btn btn-sm btn-outline-primary">
+                        <a href="{% url 'purchase_create' %}?product={{ product.pk }}" class="btn btn-sm btn-outline-primary">
                             Restock
                         </a>
                     </td>
@@ -121,6 +163,9 @@
 {{ purchases_series|json_script:"purchases-series" }}
 {{ category_labels|json_script:"category-labels" }}
 {{ category_counts|json_script:"category-counts" }}
+{{ top_product_labels|json_script:"top-product-labels" }}
+{{ top_product_qtys|json_script:"top-product-qtys" }}
+{{ stock_health_counts|json_script:"stock-health-counts" }}
 {% endblock %}
 
 {% block extra_js %}
@@ -175,6 +220,46 @@
             plugins: {
                 legend: { position: "bottom" }
             }
+        }
+    });
+
+    const topLabels = JSON.parse(document.getElementById("top-product-labels").textContent);
+    const topQtys = JSON.parse(document.getElementById("top-product-qtys").textContent);
+
+    new Chart(document.getElementById("topProductsChart"), {
+        type: "bar",
+        data: {
+            labels: topLabels,
+            datasets: [{
+                label: "Units Sold",
+                data: topQtys,
+                backgroundColor: "rgba(25, 135, 84, 0.75)",
+                borderRadius: 4
+            }]
+        },
+        options: {
+            indexAxis: "y",
+            responsive: true,
+            scales: {
+                x: { beginAtZero: true }
+            }
+        }
+    });
+
+    const healthCounts = JSON.parse(document.getElementById("stock-health-counts").textContent);
+
+    new Chart(document.getElementById("stockHealthChart"), {
+        type: "doughnut",
+        data: {
+            labels: ["In Stock", "Low Stock", "Out of Stock"],
+            datasets: [{
+                data: healthCounts,
+                backgroundColor: ["#198754", "#ffc107", "#dc3545"]
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { position: "bottom" } }
         }
     });
 </script>

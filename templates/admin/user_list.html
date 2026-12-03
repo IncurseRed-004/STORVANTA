@@ -20,6 +20,7 @@
                     <th>Full Name</th>
                     <th>Email</th>
                     <th>Role</th>
+                    <th>Status</th>
                     <th>Joined</th>
                     <th class="text-end">Actions</th>
                 </tr>
@@ -41,6 +42,13 @@
                             <span class="badge bg-secondary">User</span>
                         {% endif %}
                     </td>
+                    <td>
+                        {% if u.is_active %}
+                        <span class="badge bg-success-subtle text-success">Active</span>
+                        {% else %}
+                        <span class="badge bg-secondary">Inactive</span>
+                        {% endif %}
+                    </td>
                     <td class="text-muted small">{{ u.date_joined|date:"d M Y" }}</td>
                     <td class="text-end">
                         {% if u != request.user %}
@@ -58,7 +66,7 @@
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="6" class="text-center text-muted py-4">No users found.</td>
+                    <td colspan="7" class="text-center text-muted py-4">No users found.</td>
                 </tr>
                 {% endfor %}
             </tbody>

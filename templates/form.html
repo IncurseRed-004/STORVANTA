@@ -24,4 +24,23 @@
         </div>
     </div>
 </div>
+
+{% if product_prices %}
+    {{ product_prices|json_script:"product-prices" }}
+    <script>
+        const prices = JSON.parse(document.getElementById("product-prices").textContent);
+        const productBox = document.getElementById("id_product");
+        const priceBox = document.getElementById("id_unit_price");
+
+        productBox.addEventListener("change", function () {
+            const selectedPrice = prices[productBox.value];
+            if (selectedPrice) {
+                priceBox.value = selectedPrice;
+            } else {
+                priceBox.value = "";
+            }
+        });
+    </script>
+{% endif %}
+
 {% endblock %}

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Stock Movements | STORVANTA{% endblock %}
+{% block page_title %}Stock Movements{% endblock %}
+
+{% block content %}
+<!-- Overall Totals -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <div class="text-muted small">Total Units Purchased (All Time)</div>
+                <div class="fs-3 fw-bold text-success mt-1">+{{ total_purchased }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <div class="text-muted small">Total Units Sold (All Time)</div>
+                <div class="fs-3 fw-bold text-danger mt-1">-{{ total_sold }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Total Per Item Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white fw-semibold text-success">
+                Total Purchased per Item
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for item in purchased_per_item %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span>{{ item.product__name }}</span>
+                    <span class="badge bg-success-subtle text-success">{{ item.total_qty }} units</span>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-muted">No purchases yet.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white fw-semibold text-danger">
+                Total Sold per Item
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for item in sold_per_item %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span>{{ item.product__name }}</span>
+                    <span class="badge bg-danger-subtle text-danger">{{ item.total_qty }} units</span>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-muted">No sales yet.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Movements Feed -->
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white fw-semibold text-success">Recent Stock In (Purchases)</div>
+            <ul class="list-group list-group-flush">
+                {% for p in purchases %}
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>{{ p.product.name }} <small class="text-muted">({{ p.created_at|date:"d M" }})</small></span>
+                    <span class="badge bg-success">+{{ p.quantity }}</span>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-muted">No purchases yet.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white fw-semibold text-danger">Recent Stock Out (Sales)</div>
+            <ul class="list-group list-group-flush">
+                {% for s in sales %}
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>{{ s.product.name }} <small class="text-muted">({{ s.created_at|date:"d M" }})</small></span>
+                    <span class="badge bg-danger">-{{ s.quantity }}</span>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-muted">No sales yet.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

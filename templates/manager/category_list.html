@@ -20,6 +20,7 @@
                     <th>Category Name</th>
                     <th>Description</th>
                     <th>Created</th>
+                    <th class="text-end">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -29,10 +30,15 @@
                     <td class="fw-semibold">{{ cat.name }}</td>
                     <td class="text-muted">{{ cat.description|default:"—" }}</td>
                     <td class="text-muted small">{{ cat.created_at|date:"d M Y" }}</td>
+                    <td class="text-end">
+                        <a href="{% url 'category_edit' cat.pk %}"  class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                    </td>
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="4" class="text-center text-muted py-4">No categories added yet.</td>
+                    <td colspan="5" class="text-center text-muted py-4">No categories added yet.</td>
                 </tr>
                 {% endfor %}
             </tbody>

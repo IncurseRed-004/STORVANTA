@@ -34,3 +34,18 @@ def user_delete(request, pk):
     target_user.delete()
     messages.success(request, "User deleted successfully")
     return redirect("user_list")
+
+
+@admin_required
+@require_POST
+def user_toggle_active(request, pk):
+    target_user = get_object_or_404(Login,pk=pk)
+    if target_user == request.user:
+        messages.error(request, "You cannot toggle your own user")
+        return redirect("user_list")
+
+    target_user.is_active = not target_user.is_active
+    target_user.save()
+    status_text = "activated" if target_user.is_active else "disabled"
+    messages.success(request, f"User '{target_user.username}' has been {status_text}.")
+    return redirect("user_list")
